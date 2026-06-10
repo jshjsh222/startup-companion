@@ -1,0 +1,58 @@
+# ─── 环境变量（含密钥） ───
+.env
+.env.local
+.env.production
+.env.development
+.streamlit/secrets.toml
+
+# ─── Python ───
+__pycache__/
+*.py[cod]
+*.so
+*.egg-info/
+*.egg
+dist/
+build/
+venv/
+.venv/
+
+# ─── 测试与覆盖率 ───
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+
+# ─── IDE / 编辑器 ───
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.history
+
+# ─── macOS ───
+.DS_Store
+Thumbs.db
+
+# ─── 日志 ───
+logs/
+*.log
+
+# ─── 数据库（开发用） ───
+*.db
+*.sqlite3
+
+# ─── Jupyter ───
+.ipynb_checkpoints/
+
+# ─── 项目临时文件 ───
+*.pid
+*.seed
+*.backup
+
+# ─── 陈旧/残留文件（不应存在） ───
+frontend-api.py
+backend/frontend-api.py
