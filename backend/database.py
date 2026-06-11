@@ -38,6 +38,7 @@ def init_db():
                 id INTEGER PRIMARY KEY,
                 phone TEXT UNIQUE,
                 password_hash TEXT,
+                role TEXT DEFAULT 'user',
                 created_at TEXT DEFAULT CURRENT_TIMESTAMP
             )
         """)

@@ -23,64 +23,64 @@ SEED_COURSES = [
     {
         "title": "股权架构设计与期权激励",
         "description": "从0到1搭建合理的股权架构，掌握期权激励的核心方法论",
-        "category": "股权设计", "cover_emoji": "🏛", "price": 199, "author": "张律师",
+        "category": "股权设计", "cover_emoji": "🏛", "price": 0, "author": "张律师",
         "lessons": [
             ("股权分配的核心原则", "了解创始人、合伙人、员工之间的股权分配比例", "15:00", 1),
-            ("期权池设计与动态调整", "期权池的大小、来源、授予节奏与行权机制", "20:00", 0),
-            ("股权融资中的对赌条款", "对赌协议的类型、风险与谈判策略", "18:00", 0),
-            ("公司章程的关键条款", "如何通过章程保护创始人控制权", "12:00", 0),
+            ("期权池设计与动态调整", "期权池的大小、来源、授予节奏与行权机制", "20:00", 1),
+            ("股权融资中的对赌条款", "对赌协议的类型、风险与谈判策略", "18:00", 1),
+            ("公司章程的关键条款", "如何通过章程保护创始人控制权", "12:00", 1),
         ]
     },
     {
         "title": "创业公司财税合规全攻略",
         "description": "从小规模纳税人到上市公司的财税合规路径",
-        "category": "财税合规", "cover_emoji": "📊", "price": 299, "author": "王会计",
+        "category": "财税合规", "cover_emoji": "📊", "price": 0, "author": "王会计",
         "lessons": [
             ("公司注册与税务登记", "不同企业类型的税种差异及申报流程", "14:00", 1),
-            ("增值税与所得税实务", "一般纳税人与小规模纳税人的选择策略", "22:00", 0),
-            ("研发费用加计扣除", "如何合法合规享受税收优惠政策", "16:00", 0),
-            ("财务报表分析入门", "读懂三大报表，掌握公司健康状况", "20:00", 0),
+            ("增值税与所得税实务", "一般纳税人与小规模纳税人的选择策略", "22:00", 1),
+            ("研发费用加计扣除", "如何合法合规享受税收优惠政策", "16:00", 1),
+            ("财务报表分析入门", "读懂三大报表，掌握公司健康状况", "20:00", 1),
         ]
     },
     {
         "title": "工商注册与资质办理指南",
         "description": "公司注册、变更、注销全流程实操指南",
-        "category": "工商注册", "cover_emoji": "📄", "price": 99, "author": "李顾问",
+        "category": "工商注册", "cover_emoji": "📄", "price": 0, "author": "李顾问",
         "lessons": [
             ("公司类型选择与名称核准", "有限公司、股份公司、个体户的区别与选择", "10:00", 1),
-            ("注册地址与经营范围", "虚拟地址、孵化器入驻、经营范围规范", "12:00", 0),
-            ("特殊行业资质办理", "食品经营、ICP、医疗器械等资质申请", "18:00", 0),
+            ("注册地址与经营范围", "虚拟地址、孵化器入驻、经营范围规范", "12:00", 1),
+            ("特殊行业资质办理", "食品经营、ICP、医疗器械等资质申请", "18:00", 1),
         ]
     },
     {
         "title": "短视频起号与流量变现",
         "description": "从账号定位到百万粉丝的短视频运营全攻略",
-        "category": "短视频起号", "cover_emoji": "🎬", "price": 399, "author": "抖音实战派",
+        "category": "短视频起号", "cover_emoji": "🎬", "price": 0, "author": "抖音实战派",
         "lessons": [
             ("账号定位与人设打造", "找到你的差异化定位，打造个人IP", "16:00", 1),
-            ("爆款内容创作公式", "脚本结构、拍摄技巧、剪辑节奏", "25:00", 0),
-            ("投流策略与ROI优化", "DOU+、千川投放的策略与数据分析", "20:00", 0),
-            ("直播带货从0到1", "直播间搭建、话术设计、选品策略", "30:00", 0),
+            ("爆款内容创作公式", "脚本结构、拍摄技巧、剪辑节奏", "25:00", 1),
+            ("投流策略与ROI优化", "DOU+、千川投放的策略与数据分析", "20:00", 1),
+            ("直播带货从0到1", "直播间搭建、话术设计、选品策略", "30:00", 1),
         ]
     },
     {
         "title": "招商加盟体系搭建",
         "description": "打造可复制的加盟模型，实现规模化扩张",
-        "category": "招商加盟", "cover_emoji": "🤝", "price": 499, "author": "陈总",
+        "category": "招商加盟", "cover_emoji": "🤝", "price": 0, "author": "陈总",
         "lessons": [
             ("加盟模式设计与单店模型", "直营、加盟、合伙等模式的选择与设计", "20:00", 1),
-            ("加盟手册与培训体系", "标准化运营手册的撰写与培训系统搭建", "18:00", 0),
-            ("招商渠道与话术", "线上招商会、线下说明会的流程与转化技巧", "22:00", 0),
+            ("加盟手册与培训体系", "标准化运营手册的撰写与培训系统搭建", "18:00", 1),
+            ("招商渠道与话术", "线上招商会、线下说明会的流程与转化技巧", "22:00", 1),
         ]
     },
     {
         "title": "定价策略与利润最大化",
         "description": "基于价值定价、竞品定价的实战方法论",
-        "category": "定价策略", "cover_emoji": "💰", "price": 199, "author": "刘营销",
+        "category": "定价策略", "cover_emoji": "💰", "price": 0, "author": "刘营销",
         "lessons": [
             ("定价的底层逻辑", "成本导向、价值导向、竞争导向定价法", "14:00", 1),
-            ("产品矩阵与价格锚点", "引流品、利润品、形象品的定价策略", "16:00", 0),
-            ("促销定价与心理定价", "满减、折扣、限时优惠的心理战术", "12:00", 0),
+            ("产品矩阵与价格锚点", "引流品、利润品、形象品的定价策略", "16:00", 1),
+            ("促销定价与心理定价", "满减、折扣、限时优惠的心理战术", "12:00", 1),
         ]
     },
 ]
@@ -154,18 +154,10 @@ async def list_courses(category: str = "", token: str = ""):
                 c2 = conn2.cursor()
                 c2.execute("SELECT COUNT(*) FROM course_lessons WHERE course_id = ?", (r["id"],))
                 course["lesson_count"] = c2.fetchone()[0]
-                c2.execute("SELECT COUNT(*) FROM course_lessons WHERE course_id = ? AND is_free = 1", (r["id"],))
-                course["free_count"] = c2.fetchone()[0]
-
-            # 用户是否已购买
-            if uid:
-                with get_db() as conn3:
-                    c3 = conn3.cursor()
-                    c3.execute("SELECT id FROM user_courses WHERE user_id = ? AND course_id = ?",
-                               (uid, r["id"]))
-                    course["purchased"] = c3.fetchone() is not None
-            else:
-                course["purchased"] = False
+            # 全部课程免费开放
+            course["purchased"] = True
+            course["price"] = 0
+            course["free_count"] = course["lesson_count"]
 
             courses.append(course)
 
@@ -197,16 +189,11 @@ async def get_course_detail(course_id: int, token: str = ""):
 
         result = dict(course)
 
-        # 用户购买状态和学习进度
-        purchased = False
+        # 全部课程免费开放，仅记录学习进度
+        result["purchased"] = True
         if uid:
             with get_db() as conn2:
                 c2 = conn2.cursor()
-                c2.execute("SELECT id FROM user_courses WHERE user_id = ? AND course_id = ?",
-                           (uid, course_id))
-                purchased = c2.fetchone() is not None
-
-                # 获取每节课的学习进度
                 for lesson in lessons:
                     c2.execute(
                         "SELECT completed, progress FROM user_lesson_progress WHERE user_id = ? AND lesson_id = ?",
@@ -214,11 +201,10 @@ async def get_course_detail(course_id: int, token: str = ""):
                     prog = c2.fetchone()
                     lesson["completed"] = bool(prog["completed"]) if prog else False
                     lesson["progress"] = prog["progress"] if prog else 0.0
-
-        result["purchased"] = purchased
         result["lessons"] = lessons
         result["lesson_count"] = len(lessons)
-        result["free_count"] = sum(1 for l in lessons if l["is_free"])
+        result["purchased"] = True
+        result["free_count"] = len(lessons)  # 全部免费
 
         # 计算总进度
         if uid and lessons:
@@ -231,38 +217,6 @@ async def get_course_detail(course_id: int, token: str = ""):
     except Exception as e:
         logger.error("获取课程详情失败: %s", str(e))
         return error_response(2001, "获取失败")
-
-
-@router.post("/courses/{course_id}/purchase")
-async def purchase_course(course_id: int, token: str = ""):
-    """购买课程（解锁全部课时）"""
-    uid = _validate(token)
-    if uid is None:
-        return error_response(1003, "未登录")
-
-    try:
-        with get_db() as conn:
-            cursor = conn.cursor()
-            cursor.execute("SELECT id, price FROM courses WHERE id = ?", (course_id,))
-            course = cursor.fetchone()
-            if not course:
-                return error_response(1002, "课程不存在")
-
-            cursor.execute("SELECT id FROM user_courses WHERE user_id = ? AND course_id = ?",
-                           (uid, course_id))
-            if cursor.fetchone():
-                return success_response({"message": "已购买，无需重复购买"})
-
-            cursor.execute(
-                "INSERT INTO user_courses (user_id, course_id) VALUES (?, ?)",
-                (uid, course_id))
-            conn.commit()
-
-        logger.info("用户 %s 购买了课程 %s", uid, course_id)
-        return success_response({"message": "购买成功"})
-    except Exception as e:
-        logger.error("购买课程失败: %s", str(e))
-        return error_response(2001, "购买失败")
 
 
 @router.post("/courses/{course_id}/lessons/{lesson_id}/progress")
@@ -299,15 +253,13 @@ async def get_user_learning(token: str = ""):
             cursor = conn.cursor()
             cursor.execute("""
                 SELECT c.id, c.title, c.cover_emoji, c.category, c.author,
-                       uc.purchased_at,
                        COUNT(cl.id) as total_lessons,
                        COALESCE(SUM(ulp.completed), 0) as completed_lessons
-                FROM user_courses uc
-                JOIN courses c ON c.id = uc.course_id
+                FROM courses c
                 LEFT JOIN course_lessons cl ON cl.course_id = c.id
                 LEFT JOIN user_lesson_progress ulp ON ulp.lesson_id = cl.id AND ulp.user_id = ?
                 GROUP BY c.id
-                ORDER BY uc.purchased_at DESC
+                ORDER BY c.sort_order
             """, (uid,))
             rows = cursor.fetchall()
 
@@ -320,7 +272,6 @@ async def get_user_learning(token: str = ""):
                 "cover_emoji": r["cover_emoji"],
                 "category": r["category"],
                 "author": r["author"],
-                "purchased_at": r["purchased_at"],
                 "total_lessons": total,
                 "completed_lessons": r["completed_lessons"],
                 "progress": round(r["completed_lessons"] / total * 100, 1),

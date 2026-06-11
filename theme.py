@@ -245,7 +245,7 @@ def apply_theme():
        ══════════════════════════════════ */
     input, textarea, .stTextInput input, .stTextArea textarea {{
         background-color: rgba(255,255,255,0.04) !important;
-        color: white !important;
+        color: #000000 !important;
         border: 1px solid rgba(255,255,255,0.08) !important;
         border-radius: {M["border_radius_md"]} !important;
         padding: 10px 14px !important;

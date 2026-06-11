@@ -1,4 +1,5 @@
 import openai
+import datetime
 from fastapi import APIRouter, Header, HTTPException
 from pydantic import BaseModel
 from config import get_config
@@ -9,11 +10,31 @@ from routers.auth import verify_token
 router = APIRouter()
 logger = get_logger(__name__)
 
+# ─── 全局每日 AI 调用限流（免费版防刷） ───
+DAILY_AI_LIMIT = 500  # 全站每日最多 500 次 AI 对话
+_ai_counter_date = None
+_ai_counter = 0
+
+
+def _check_ai_limit() -> bool:
+    """检查是否超过每日调用上限"""
+    global _ai_counter_date, _ai_counter
+    today = datetime.date.today()
+    if _ai_counter_date != today:
+        _ai_counter_date = today
+        _ai_counter = 0
+    if _ai_counter >= DAILY_AI_LIMIT:
+        return False
+    _ai_counter += 1
+    return True
+
+
 class ChatRequest(BaseModel):
     message: str
     session_id: str
     role: str = "general"
     token: str = ""
+    custom_instruction: str = ""
 
 # 角色预设 → 系统提示词映射
 ROLE_PROMPTS = {
@@ -61,13 +82,36 @@ async def chat(request: ChatRequest):
         # 从配置中获取 API 密钥
         config = get_config()
         api_key = config.get("DEEPSEEK_API_KEY")
-        
+
         if not api_key:
             logger.error("DEEPSEEK_API_KEY 未配置")
             return error_response(2001, "模型调用失败：API密钥未配置")
-        
+
+        # 检查全局每日调用上限
+        if not _check_ai_limit():
+            logger.warning("AI 每日调用次数已用尽")
+            return error_response(2002, "今日 AI 对话次数已用完，请明天再试")
+
         # 选择角色提示词
         system_prompt = ROLE_PROMPTS.get(request.role, ROLE_PROMPTS["general"])
+        
+        # 如果用户有自定义指令，追加到系统提示词
+        if request.custom_instruction:
+            system_prompt += f"\n\n【用户附加指令】\n{request.custom_instruction}"
+
+        # ─── RAG 知识库检索 ───
+        try:
+            from rag.knowledge_base import search as rag_search
+            rag_results = rag_search(request.message, top_k=3)
+            if rag_results:
+                rag_context = "\n\n【知识库参考信息】\n"
+                for i, r in enumerate(rag_results, 1):
+                    rag_context += f"[{i}] {r['title']}：{r['content'][:300]}\n"
+                rag_context += "\n请结合上述参考信息回答用户的问题。如果参考信息与问题无关，请忽略。"
+                system_prompt += rag_context
+                logger.info("RAG 检索到 %d 条相关文档", len(rag_results))
+        except Exception as e:
+            logger.warning("RAG 检索失败（跳过）: %s", str(e))
         
         # 配置 OpenAI 客户端
         client = openai.OpenAI(
@@ -91,6 +135,8 @@ async def chat(request: ChatRequest):
         
         # 获取回复内容
         content = response.choices[0].message.content
+        # 去掉 markdown 符号
+        content = content.replace("**", "").replace("*", "").replace("#", "")
         
         # 模拟思考链
         thinking_chain = [

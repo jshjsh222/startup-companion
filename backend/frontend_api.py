@@ -54,6 +54,7 @@ def login_user(phone: str, password: str) -> dict:
             "msg": "登录成功",
             "token": data.get("token", ""),
             "user_id": data.get("user_id"),
+            "role": data.get("role", "user"),
         }
     except requests.exceptions.ConnectionError:
         return {"success": False, "msg": "服务暂时不可用，请检查后端是否已启用"}
@@ -64,15 +65,16 @@ def login_user(phone: str, password: str) -> dict:
 
 # ─── 聊天 ───
 
-def call_agent_api(message: str, session_id: str = "demo", role: str = "general", token: str = "") -> dict:
+def call_agent_api(message: str, session_id: str = "demo", role: str = "general", token: str = "", custom_instruction: str = "") -> dict:
     """
     调用后端 Agent 聊天 API。
 
     Args:
-        message:    用户输入的聊天消息。
-        session_id: 会话 ID，默认为 "demo"。
-        role:       AI 角色预设，可选 general/market/finance/legal/tech。
-        token:      登录 Token，用于鉴权。
+        message:            用户输入的聊天消息。
+        session_id:         会话 ID，默认为 "demo"。
+        role:               AI 角色预设，可选 general/market/finance/legal/tech。
+        token:              登录 Token，用于鉴权。
+        custom_instruction: 用户自定义指令，附加到系统提示词。
 
     Returns:
         成功: {"reply": str, "thinking_chain": list}
@@ -81,7 +83,7 @@ def call_agent_api(message: str, session_id: str = "demo", role: str = "general"
     try:
         resp = requests.post(
             f"{API_BASE_URL}{CHAT_API_PATH}",
-            json={"message": message, "session_id": session_id, "role": role, "token": token},
+            json={"message": message, "session_id": session_id, "role": role, "token": token, "custom_instruction": custom_instruction},
             timeout=REQUEST_TIMEOUT,
         )
     except requests.exceptions.ConnectionError:
@@ -397,3 +399,77 @@ def list_events(token: str) -> dict:
 
 def register_event(event_id: int, token: str) -> dict:
     return _api_post(f"/api/community/events/{event_id}/register", token, {})
+
+
+# ═══════════════════════════════════════════
+#  管理员后台 API
+# ═══════════════════════════════════════════
+
+def admin_stats(token: str) -> dict:
+    return _api_get("/api/admin/stats", token)
+
+
+def admin_list_users(token: str) -> dict:
+    return _api_get("/api/admin/users", token)
+
+
+def admin_create_course(token: str, title: str, description: str = "",
+                         category: str = "", cover_emoji: str = "📚", author: str = "") -> dict:
+    return _api_post("/api/admin/courses", token, {
+        "title": title, "description": description,
+        "category": category, "cover_emoji": cover_emoji, "author": author})
+
+
+def admin_update_course(token: str, course_id: int, **kwargs) -> dict:
+    return _api_put(f"/api/admin/courses/{course_id}", token, kwargs)
+
+
+def admin_delete_course(token: str, course_id: int) -> dict:
+    return _api_delete(f"/api/admin/courses/{course_id}", token)
+
+
+def admin_add_lesson(token: str, course_id: int, title: str,
+                      content: str = "", duration: str = "10:00") -> dict:
+    return _api_post(f"/api/admin/courses/{course_id}/lessons", token, {
+        "title": title, "content": content, "duration": duration})
+
+
+def admin_delete_post(token: str, post_id: int) -> dict:
+    return _api_delete(f"/api/admin/posts/{post_id}", token)
+
+
+def admin_delete_event(token: str, event_id: int) -> dict:
+    return _api_delete(f"/api/admin/events/{event_id}", token)
+
+
+def admin_send_notification(token: str, title: str, content: str, target: str = "all") -> dict:
+    return _api_post("/api/admin/notifications", token, {
+        "title": title, "content": content, "target": target})
+
+
+# ═══════════════════════════════════════════
+#  RAG 知识库 API
+# ═══════════════════════════════════════════
+
+def admin_knowledge_stats(token: str) -> dict:
+    return _api_get("/api/admin/knowledge/stats", token)
+
+
+def admin_knowledge_add(token: str, doc_id: str, title: str, content: str,
+                         category: str = "通用", course_id: int = 0) -> dict:
+    return _api_post("/api/admin/knowledge/add", token, {
+        "doc_id": doc_id, "title": title, "content": content,
+        "category": category, "course_id": course_id})
+
+
+def admin_knowledge_list(token: str) -> dict:
+    return _api_get("/api/admin/knowledge/list", token)
+
+
+def admin_knowledge_delete(token: str, doc_id: str) -> dict:
+    return _api_delete(f"/api/admin/knowledge/{doc_id}", token)
+
+
+def admin_knowledge_search(token: str, query: str, top_k: int = 3) -> dict:
+    return _api_post("/api/admin/knowledge/search", token, {
+        "query": query, "top_k": top_k})

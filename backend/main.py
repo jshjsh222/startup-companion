@@ -9,7 +9,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from config import get_config
 from database import init_db
-from routers import health, auth, agent, project, notification, project_detail, task, course, community, session_mgr
+from routers import health, auth, agent, project, notification, project_detail, task, course, community, session_mgr, admin
 from middleware.error_handler import add_error_middleware
 
 # 创建 FastAPI 应用实例
@@ -35,6 +35,7 @@ app.include_router(task.router, prefix="/api", tags=["task"])
 app.include_router(course.router, prefix="/api", tags=["course"])
 app.include_router(community.router, prefix="/api", tags=["community"])
 app.include_router(session_mgr.router, prefix="/api", tags=["session"])
+app.include_router(admin.router, prefix="/api", tags=["admin"])
 
 # 添加全局异常处理中间件
 add_error_middleware(app)
@@ -52,6 +53,20 @@ async def startup_event():
     from routers.community import seed_events
     seed_events()
     print("预设活动数据初始化完成")
+    # 创建默认管理员账号（如果不存在）
+    from database import get_db
+    import hashlib, secrets
+    with get_db() as conn:
+        cur = conn.cursor()
+        cur.execute("SELECT id FROM users WHERE role='admin'")
+        if not cur.fetchone():
+            salt = secrets.token_hex(8)
+            pw_hash = hashlib.sha256(("admin123" + salt).encode()).hexdigest()
+            cur.execute(
+                "INSERT INTO users (phone, password_hash, role) VALUES (?, ?, 'admin')",
+                ("13800000000", f"{salt}:{pw_hash}"))
+            conn.commit()
+            print("✅ 默认管理员账号已创建: 13800000000 / admin123")
 
 @app.get("/")
 async def root():

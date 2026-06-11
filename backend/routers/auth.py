@@ -74,7 +74,7 @@ async def login(request: LoginRequest):
         with get_db() as conn:
             cursor = conn.cursor()
             cursor.execute(
-                "SELECT id, password_hash FROM users WHERE phone = ?",
+                "SELECT id, password_hash, role FROM users WHERE phone = ?",
                 (request.phone,)
             )
             row = cursor.fetchone()
@@ -83,6 +83,8 @@ async def login(request: LoginRequest):
             return error_response(1002, "手机号未注册")
 
         user_id = row["id"]
+        role = row["role"] if "role" in row.keys() else "user"
+
         stored = row["password_hash"]
         if ":" not in stored:
             return error_response(2001, "账号数据异常")
@@ -95,11 +97,11 @@ async def login(request: LoginRequest):
         token = _generate_token()
         _tokens[token] = {"user_id": user_id, "expires_at": time.time() + 86400 * 7}
 
-        logger.info("用户登录成功: phone=%s, id=%s", request.phone, user_id)
+        logger.info("用户登录成功: phone=%s, id=%s, role=%s", request.phone, user_id, role)
         return success_response({
             "token": token,
             "user_id": user_id,
-            "expires_in": 86400 * 7
+            "role": role,
         })
     except Exception as e:
         logger.error("登录失败: %s", str(e))

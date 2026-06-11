@@ -1108,15 +1108,12 @@ COURSE_CATEGORIES = ["股权设计", "财税合规", "工商注册", "短视频�
 
 
 def course_card(course: dict, on_click=None):
-    """课程封面卡片组件"""
+    """课程封面卡片组件（全部免费开放）"""
     title = course.get("title", "")
     desc = course.get("description", "")
     emoji = course.get("cover_emoji", "📚")
-    price = course.get("price", 0)
     author = course.get("author", "")
     lesson_count = course.get("lesson_count", 0)
-    free_count = course.get("free_count", 0)
-    purchased = course.get("purchased", False)
     progress = course.get("progress", 0)
 
     st.markdown(
@@ -1131,27 +1128,24 @@ def course_card(course: dict, on_click=None):
                 <div style="font-size:14px;color:rgba(255,255,255,0.6);min-height:40px;">{_escape(desc)}</div>
                 <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px;">
                     <div>
-                        <span style="font-size:20px;font-weight:bold;color:#A78BFA;">
-                            {'✅ 已购' if purchased else f'¥{price}'}
-                        </span>
-                        <span style="font-size:12px;color:rgba(255,255,255,0.3);margin-left:8px;">{free_count}节免费</span>
+                        <span style="font-size:14px;font-weight:bold;color:#10B981;">🆓 永久免费</span>
                     </div>
-                    <span style="font-size:12px;color:{'#10B981' if purchased else '#7C3AED'};">
-                        {f'进度 {progress}%' if purchased and progress > 0 else ('继续学习' if purchased else '了解详情')}
+                    <span style="font-size:12px;color:#7C3AED;">
+                        {'继续学习' if progress > 0 else '开始学习'}
                     </span>
                 </div>
-                {f'<div style="margin-top:8px;height:4px;background:rgba(255,255,255,0.08);border-radius:2px;overflow:hidden;"><div style="height:100%;width:{progress}%;background:linear-gradient(90deg,#10B981,#34D399);border-radius:2px;"></div></div>' if purchased and progress > 0 else ''}
+                {f'<div style="margin-top:8px;height:4px;background:rgba(255,255,255,0.08);border-radius:2px;overflow:hidden;"><div style="height:100%;width:{progress}%;background:linear-gradient(90deg,#10B981,#34D399);border-radius:2px;"></div></div>' if progress > 0 else ''}
             </div>
         </div>
         """, unsafe_allow_html=True)
 
-    label = "📖 继续学习" if purchased else "📖 了解详情"
+    label = "📖 继续学习" if progress > 0 else "📖 开始学习"
     if st.button(label, key=f"course_{course['id']}", use_container_width=True):
         if on_click: on_click(course)
 
 
-def course_detail_view(course: dict, on_back=None, on_purchase=None, on_lesson_click=None):
-    """课程详情页（含课时列表）"""
+def course_detail_view(course: dict, on_back=None, on_lesson_click=None):
+    """课程详情页（全部免费开放，无需购买）"""
     col1, col2 = st.columns([1, 5])
     with col1:
         if st.button("‹ 返回课程列表", use_container_width=True):
@@ -1166,44 +1160,37 @@ def course_detail_view(course: dict, on_back=None, on_purchase=None, on_lesson_c
                 <span style="font-size:13px;color:rgba(255,255,255,0.4);">👤 {_escape(course.get('author',''))}</span>
                 <span style="font-size:13px;color:rgba(255,255,255,0.4);">📚 {course.get('lesson_count',0)} 课时</span>
                 <span style="font-size:13px;color:rgba(255,255,255,0.4);">🏷 {_escape(course.get('category',''))}</span>
+                <span style="font-size:13px;color:#10B981;">🆓 永久免费</span>
             </div>
         </div>
     """, unsafe_allow_html=True)
 
-    purchased = course.get("purchased", False)
     progress = course.get("progress", 0)
-
-    if not purchased:
-        price = course.get("price", 0)
-        if st.button(f"🔓 解锁全部课程 ¥{price}", use_container_width=True, type="primary"):
-            if on_purchase: on_purchase(course["id"])
+    if progress > 0:
+        st.success(f"📖 学习进度 {progress}%")
+        st.progress(progress / 100)
     else:
-        st.success(f"✅ 已购买 · 学习进度 {progress}%")
-        if progress > 0: st.progress(progress / 100)
+        st.info("🆓 此课程完全免费，点击下方课时开始学习")
 
     st.divider()
     st.subheader("📋 课时列表")
     for i, lesson in enumerate(course.get("lessons", [])):
-        is_free = lesson.get("is_free", False)
-        can_view = purchased or is_free
-        lock = "" if can_view else "🔒"
         completed = "✅" if lesson.get("completed") else ""
         st.markdown(f"""
-            <div style="background:rgba(255,255,255,{'0.04' if can_view else '0.02'});border-radius:8px;padding:14px;margin:6px 0;border-left:3px solid {'#10B981' if lesson.get('completed') else '#7C3AED' if can_view else '#6B7280'};">
+            <div style="background:rgba(255,255,255,0.04);border-radius:8px;padding:14px;margin:6px 0;border-left:3px solid {'#10B981' if lesson.get('completed') else '#7C3AED'};">
                 <div style="display:flex;justify-content:space-between;align-items:center;">
                     <div>
-                        <span style="font-size:14px;font-weight:bold;color:{'white' if can_view else 'rgba(255,255,255,0.3)'};">{completed}{lock} 第{i+1}课 {_escape(lesson.get('title',''))}</span>
+                        <span style="font-size:14px;font-weight:bold;color:white;">{completed} 第{i+1}课 {_escape(lesson.get('title',''))}</span>
                         <span style="font-size:12px;color:rgba(255,255,255,0.3);margin-left:8px;">{lesson.get('duration','')}</span>
                     </div>
-                    <span style="font-size:12px;color:{'#10B981' if is_free else '#A78BFA'};">{'🆓 免费' if is_free else ('🔓 已解锁' if purchased else '🔒')}</span>
+                    <span style="font-size:12px;color:#10B981;">🆓 免费</span>
                 </div>
                 <div style="font-size:13px;color:rgba(255,255,255,0.4);margin-top:4px;">{_escape(lesson.get('content',''))[:80]}{'...' if len(lesson.get('content','')) > 80 else ''}</div>
             </div>
         """, unsafe_allow_html=True)
-        if can_view:
-            btn = "📖 继续学习" if lesson.get("completed") else "▶ 开始学习"
-            if st.button(btn, key=f"lesson_{lesson['id']}", use_container_width=True):
-                if on_lesson_click: on_lesson_click(lesson)
+        btn = "📖 继续学习" if lesson.get("completed") else "▶ 开始学习"
+        if st.button(btn, key=f"lesson_{lesson['id']}", use_container_width=True):
+            if on_lesson_click: on_lesson_click(lesson)
 
 
 def lesson_view(lesson: dict, course_title: str, on_complete=None, on_back=None):
@@ -1228,7 +1215,7 @@ def user_learning_section(learning_data: dict, on_course_click=None):
     """用户学习进度概览"""
     courses = learning_data.get("courses", [])
     if not courses:
-        st.info("💡 您还没有购买课程，前往「知识库」选购吧")
+        st.info("💡 您还没有开始学习任何课程，前往「知识库」看看吧")
         return
     for c in courses:
         prog = c.get("progress", 0)

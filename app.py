@@ -16,6 +16,10 @@ from backend.frontend_api import (
     list_posts, create_post, delete_post, list_comments, create_comment, toggle_like,
     list_events, register_event, list_messages, send_message,
     list_sessions, create_session, delete_session, rename_session,
+    admin_stats, admin_list_users, admin_create_course, admin_update_course, admin_delete_course,
+    admin_add_lesson, admin_delete_post, admin_delete_event, admin_send_notification,
+    admin_knowledge_stats, admin_knowledge_add, admin_knowledge_list,
+    admin_knowledge_delete, admin_knowledge_search,
     list_session_messages, save_session_message,
 )
 
@@ -52,8 +56,14 @@ if "preset_label" not in st.session_state:
     st.session_state.preset_label = None
 if "ai_role" not in st.session_state:
     st.session_state.ai_role = "general"
+if "custom_instruction" not in st.session_state:
+    st.session_state.custom_instruction = ""
 if "token" not in st.session_state:
     st.session_state.token = None
+if "user_role" not in st.session_state:
+    st.session_state.user_role = "user"
+if "admin_page" not in st.session_state:
+    st.session_state.admin_page = "dashboard"
 if "page" not in st.session_state:
     st.session_state.page = "dashboard"  # "dashboard" or "chat"
 if "projects" not in st.session_state:
@@ -187,6 +197,7 @@ if not st.session_state.logged_in:
                 st.session_state.logged_in = True
                 st.session_state.user_id = result.get("user_id")
                 st.session_state.token = result.get("token", "")
+                st.session_state.user_role = result.get("role", "user")
                 st.success("🎉 登录成功！")
                 time.sleep(0.5)
                 st.rerun()
@@ -263,6 +274,26 @@ with st.sidebar:
         notif_label += f"  🔴{st.session_state.unread_count}"
     if st.button(notif_label, use_container_width=True):
         st.session_state.show_notifications = True
+
+    # 管理员入口（仅 admin 角色可见）
+    if st.session_state.get("user_role") == "admin":
+        st.divider()
+        st.markdown("🔐 **管理后台**")
+        admin_pages = [
+            ("📊 仪表盘", "dashboard"),
+            ("👥 用户管理", "users"),
+            ("📚 课程管理", "courses"),
+            ("🌐 社群管理", "community"),
+            ("📢 通知管理", "notifications"),
+            ("📚 知识库", "knowledge"),
+        ]
+        for label, key in admin_pages:
+            if st.button(label, key=f"admin_{key}",
+                         type="primary" if st.session_state.admin_page == key else "secondary",
+                         use_container_width=True):
+                st.session_state.admin_page = key
+                st.session_state.page = "admin"
+                st.rerun()
 
 
 # ═══════════════════════════════════════════
@@ -495,6 +526,228 @@ elif st.session_state.page == "tools":
                     st.rerun()
 
 # ═══════════════════════════════════════════
+#  管理员后台页面
+# ═══════════════════════════════════════════
+elif st.session_state.page == "admin":
+    token = st.session_state.token or ""
+    admin_page = st.session_state.admin_page
+
+    st.header("🔐 管理员后台")
+
+    if admin_page == "dashboard":
+        # ─── 仪表盘 ───
+        result = admin_stats(token)
+        if result.get("success"):
+            data = result["data"]
+            cols = st.columns(4)
+            with cols[0]: stat_card("👥 用户总数", data.get("total_users", 0))
+            with cols[1]: stat_card("📚 课程数", data.get("total_courses", 0))
+            with cols[2]: stat_card("📝 帖子数", data.get("total_posts", 0))
+            with cols[3]: stat_card("📅 活动数", data.get("total_events", 0))
+            cols2 = st.columns(3)
+            with cols2[0]: stat_card("📊 项目数", data.get("total_projects", 0))
+            with cols2[1]: stat_card("🔔 未读通知", data.get("unread_notices", 0))
+            with cols2[2]: stat_card("👑 管理员", data.get("admin_count", 1))
+        else:
+            st.error("获取统计数据失败")
+
+    elif admin_page == "users":
+        # ─── 用户管理 ───
+        result = admin_list_users(token)
+        if result.get("success"):
+            users = result["data"].get("users", [])
+            st.subheader(f"👥 用户列表 ({len(users)}人)")
+            for u in users:
+                role_badge = "🟣 管理员" if u["role"] == "admin" else "⚪ 普通用户"
+                st.markdown(f"""
+                    <div style="background:rgba(255,255,255,0.04);border-radius:8px;padding:12px;margin:6px 0;">
+                        <strong>#{u['id']}</strong> 📱 {u['phone']} {role_badge}
+                        <span style="color:rgba(255,255,255,0.3);margin-left:12px;">{u.get('created_at','')}</span>
+                    </div>
+                """, unsafe_allow_html=True)
+        else:
+            st.error("获取用户列表失败")
+
+    elif admin_page == "courses":
+        # ─── 课程管理 ───
+        st.subheader("📚 课程管理")
+        with st.expander("➕ 新增课程", expanded=False):
+            with st.form("admin_new_course"):
+                c_title = st.text_input("课程名称")
+                c_desc = st.text_area("课程简介")
+                c_cat = st.selectbox("分类", ["股权设计", "财税合规", "工商注册", "短视频起号", "招商加盟", "定价策略"])
+                c_emoji = st.text_input("Emoji 图标", value="📚")
+                c_author = st.text_input("作者")
+                if st.form_submit_button("创建课程", use_container_width=True, type="primary"):
+                    r = admin_create_course(token, c_title, c_desc, c_cat, c_emoji, c_author)
+                    if r.get("success"):
+                        st.success("✅ 课程创建成功")
+                        st.rerun()
+                    else:
+                        st.error(r.get("msg", "创建失败"))
+
+        # 列出现有课程
+        result = list_courses("", token)
+        if result.get("success"):
+            for c in result["data"].get("courses", []):
+                with st.expander(f"{c.get('cover_emoji','📚')} {c['title']} ({c.get('lesson_count',0)}课时)"):
+                    st.caption(c.get("description", ""))
+                    col1, col2, col3 = st.columns([2, 1, 1])
+                    with col2:
+                        if st.button("🗑 删除", key=f"del_course_{c['id']}"):
+                            admin_delete_course(token, c["id"])
+                            st.rerun()
+                    with col3:
+                        if st.button("📖 管理课时", key=f"lessons_{c['id']}"):
+                            st.session_state._pending_course_id = c["id"]
+                            st.session_state._pending_course_detail = None
+                            st.session_state.admin_page = "lessons"
+                            st.rerun()
+                    with col1:
+                        with st.form(f"edit_course_{c['id']}"):
+                            nc_title = st.text_input("标题", value=c["title"], key=f"et_{c['id']}")
+                            nc_desc = st.text_area("简介", value=c.get("description",""), key=f"ed_{c['id']}")
+                            if st.form_submit_button("更新"):
+                                admin_update_course(token, c["id"], title=nc_title, description=nc_desc)
+                                st.rerun()
+
+    elif admin_page == "lessons":
+        # ─── 课时管理 ───
+        cid = st.session_state._pending_course_id
+        if cid:
+            result = get_course_detail(cid, token)
+            if result.get("success"):
+                cd = result["data"]
+                st.subheader(f"📖 {cd['title']} - 课时管理")
+                if st.button("‹ 返回课程管理"):
+                    st.session_state.admin_page = "courses"
+                    st.rerun()
+                with st.form("add_lesson"):
+                    l_title = st.text_input("课时标题")
+                    l_content = st.text_area("课时内容")
+                    l_duration = st.text_input("时长", value="10:00")
+                    if st.form_submit_button("➕ 添加课时", type="primary"):
+                        admin_add_lesson(token, cid, l_title, l_content, l_duration)
+                        st.rerun()
+                st.divider()
+                for i, lesson in enumerate(cd.get("lessons", [])):
+                    st.markdown(f"""
+                        <div style="background:rgba(255,255,255,0.04);border-radius:8px;padding:12px;margin:6px 0;">
+                            <strong>第{i+1}课</strong> {lesson['title']}
+                            <span style="color:rgba(255,255,255,0.3);margin-left:8px;">{lesson.get('duration','')}</span>
+                        </div>
+                    """, unsafe_allow_html=True)
+
+    elif admin_page == "community":
+        # ─── 社群管理 ───
+        st.subheader("🌐 社群内容审核")
+        result = list_posts("", token)
+        if result.get("success"):
+            posts = result["data"].get("posts", [])
+            if not posts:
+                st.info("暂无帖子")
+            for p in posts:
+                st.markdown(f"""
+                    <div style="background:rgba(255,255,255,0.04);border-radius:8px;padding:12px;margin:6px 0;">
+                        <strong>#{p['id']}</strong> 👤 {p.get('user_id','?')}
+                        <span style="color:rgba(255,255,255,0.6);margin-left:8px;">{_escape(p.get('content','')[:100])}</span>
+                        <span style="color:rgba(255,255,255,0.3);font-size:12px;margin-left:8px;">{p.get('created_at','')}</span>
+                    </div>
+                """, unsafe_allow_html=True)
+                if st.button("🗑 删除", key=f"admin_del_post_{p['id']}"):
+                    admin_delete_post(token, p["id"])
+                    st.rerun()
+
+    elif admin_page == "notifications":
+        # ─── 通知管理 ───
+        st.subheader("📢 发送系统通知")
+        with st.form("admin_notification"):
+            n_title = st.text_input("通知标题")
+            n_content = st.text_area("通知内容")
+            n_target = st.selectbox("发送目标", ["all", "user"])
+            if st.form_submit_button("📤 发送通知", use_container_width=True, type="primary"):
+                r = admin_send_notification(token, n_title, n_content, n_target)
+                if r.get("success"):
+                    st.success("✅ 通知已发送")
+                else:
+                    st.error(r.get("msg", "发送失败"))
+
+    elif admin_page == "knowledge":
+        # ─── RAG 知识库管理 ───
+        st.subheader("📚 知识库管理")
+        st.caption("上传创业资料到知识库，AI 对话时将自动检索相关资料作为参考")
+
+        # 统计信息
+        stats = admin_knowledge_stats(token)
+        if stats.get("success"):
+            d = stats["data"]
+            cols = st.columns(2)
+            with cols[0]: stat_card("📄 文档数", d.get("total_docs", 0))
+            with cols[1]: stat_card("🧩 片段数", d.get("total_chunks", 0))
+
+        st.divider()
+
+        # 上传新文档
+        with st.expander("➕ 上传文档到知识库", expanded=False):
+            with st.form("knowledge_add_form"):
+                k_title = st.text_input("文档标题")
+                k_cat = st.selectbox("分类", ["通用", "股权设计", "财税合规", "工商注册", "短视频起号", "招商加盟", "定价策略"])
+                k_content = st.text_area("文档内容（支持粘贴长文本）", height=200)
+                if st.form_submit_button("📤 存入知识库", use_container_width=True, type="primary"):
+                    import hashlib, time
+                    did = hashlib.md5(k_title.encode()).hexdigest()[:12]
+                    r = admin_knowledge_add(token, did, k_title, k_content, k_cat)
+                    if r.get("success"):
+                        st.success(f"✅ 已存入 {r['data']['chunks']} 个片段")
+                        st.rerun()
+                    else:
+                        st.error(r.get("msg", "存入失败"))
+
+        st.divider()
+
+        # 搜索测试
+        with st.expander("🔍 检索测试", expanded=False):
+            k_query = st.text_input("输入测试关键词")
+            if k_query and st.button("搜索", key="kb_search"):
+                r = admin_knowledge_search(token, k_query)
+                if r.get("success"):
+                    results = r["data"].get("results", [])
+                    if results:
+                        for res in results:
+                            st.markdown(f"""
+                                <div style="background:rgba(255,255,255,0.04);border-radius:8px;padding:12px;margin:6px 0;">
+                                    <strong>{res['title']}</strong> 
+                                    <span style="color:rgba(255,255,255,0.4);font-size:12px;">相似度:{res['score']:.3f}</span>
+                                    <div style="color:rgba(255,255,255,0.6);font-size:13px;margin-top:4px;">{res['content'][:200]}...</div>
+                                </div>
+                            """, unsafe_allow_html=True)
+                    else:
+                        st.info("未找到相关结果")
+                else:
+                    st.error(r.get("msg", "检索失败"))
+
+        st.divider()
+
+        # 已存入的文档列表
+        st.subheader("📋 已存入的文档")
+        r = admin_knowledge_list(token)
+        if r.get("success"):
+            docs = r["data"].get("documents", [])
+            if not docs:
+                st.info("知识库暂无文档，点击上方「上传文档」添加")
+            for doc in docs:
+                col1, col2, col3 = st.columns([3, 1, 1])
+                with col1:
+                    st.markdown(f"**{doc['title']}**  <span style='color:rgba(255,255,255,0.3);font-size:12px;'>{doc['category']} · {doc['chunks']}片段</span>", unsafe_allow_html=True)
+                with col3:
+                    if st.button("🗑 删除", key=f"del_kb_{doc['doc_id']}"):
+                        admin_knowledge_delete(token, doc["doc_id"])
+                        st.rerun()
+        else:
+            st.error("获取文档列表失败")
+
+
+# ═══════════════════════════════════════════
 #  知识库 & 体系课程页面
 # ═══════════════════════════════════════════
 elif st.session_state.page == "courses":
@@ -529,11 +782,6 @@ elif st.session_state.page == "courses":
             cd,
             on_back=lambda: st.session_state.update(
                 _pending_course_id=None, _pending_course_detail=None),
-            on_purchase=lambda cid: (
-                purchase_course(cid, token),
-                st.session_state.update(_pending_course_detail=None),
-                st.rerun()
-            ),
             on_lesson_click=lambda lesson: st.session_state.update(
                 _pending_lesson_view={
                     "lesson": dict(lesson),
@@ -803,6 +1051,20 @@ elif st.session_state.page == "chat":
             st.session_state.ai_role = selected_role
             st.rerun()
 
+        # ─── 自定义指令（用户可编辑区域） ───
+        with st.expander("📝 自定义指令", expanded=False):
+            st.caption("在此写下你希望 AI 遵循的额外要求或背景信息")
+            custom_inst = st.text_area(
+                "自定义指令",
+                value=st.session_state.get("custom_instruction", ""),
+                placeholder="例如：请用简短精炼的语言回答，不超过200字...",
+                key="custom_instruction_input",
+                label_visibility="collapsed",
+                height=100,
+            )
+            if custom_inst != st.session_state.get("custom_instruction", ""):
+                st.session_state.custom_instruction = custom_inst
+
         st.divider()
 
         # 加载会话列表
@@ -897,22 +1159,19 @@ elif st.session_state.page == "chat":
 
     def _send_message(user_text, loading_text="正在思考并生成回答..."):
         _save_msg("user", user_text)
-        message_bubble("user", user_text)
         with st.spinner():
             loading_ph = st.empty()
             with loading_ph.container():
                 loading_indicator(loading_text)
-            api_result = call_agent_api(user_text, role=st.session_state.ai_role, token=st.session_state.token or "")
+            api_result = call_agent_api(user_text, role=st.session_state.ai_role, token=st.session_state.token or "", custom_instruction=st.session_state.get("custom_instruction", ""))
             loading_ph.empty()
             if "error" in api_result:
                 st.error(api_result["error"])
                 _save_msg("assistant", api_result["error"], [])
-                message_bubble("assistant", api_result["error"], [])
             else:
                 reply = api_result["reply"]
                 tc = api_result["thinking_chain"]
                 _save_msg("assistant", reply, tc)
-                message_bubble("assistant", reply, tc)
 
     # ─── 处理重新生成 ───
     if st.session_state.get("_regenerate_query"):
@@ -935,9 +1194,9 @@ elif st.session_state.page == "chat":
     with st.form("message_form", clear_on_submit=True):
         user_input = st.text_input("请输入您的问题...", key="user_input")
         submitted = st.form_submit_button("发送")
-        if submitted and user_input:
-            _send_message(user_input)
-            st.rerun()
+
+    if submitted and user_input:
+        _send_message(user_input)
 st.markdown("""
 <script>
 // 检测屏幕宽度并调整布局

@@ -48,6 +48,10 @@ logs/
 # ─── Jupyter ───
 .ipynb_checkpoints/
 
+# ─── ChromaDB 向量库缓存 ───
+chroma_db/
+backend/rag/chroma_db/
+
 # ─── 项目临时文件 ───
 *.pid
 *.seed
