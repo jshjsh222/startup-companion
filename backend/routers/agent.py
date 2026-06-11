@@ -1,9 +1,10 @@
 import openai
-from fastapi import APIRouter
+from fastapi import APIRouter, Header, HTTPException
 from pydantic import BaseModel
 from config import get_config
 from utils.response import success_response, error_response
 from utils.logger import get_logger
+from routers.auth import verify_token
 
 router = APIRouter()
 logger = get_logger(__name__)
@@ -11,6 +12,38 @@ logger = get_logger(__name__)
 class ChatRequest(BaseModel):
     message: str
     session_id: str
+    role: str = "general"
+    token: str = ""
+
+# 角色预设 → 系统提示词映射
+ROLE_PROMPTS = {
+    "general": (
+        "你是一位资深的创业导师（创业陪跑 Agent），拥有丰富的创业实战和投资经验。"
+        "你的使命是陪伴创业者从0到1，提供市场分析、商业模式设计、融资策略、团队建设等全方位指导。"
+        "请以专业、热情、务实的风格回答问题，给出可操作的建议。"
+    ),
+    "market": (
+        "你是一位顶尖的市场分析专家，擅长行业研究、竞争分析和用户洞察。"
+        "请用数据和框架（如PEST、波特五力、SWOT）进行严谨的市场分析，"
+        "给出有数据支撑的市场判断和进入策略。"
+    ),
+    "finance": (
+        "你是一位经验丰富的财务顾问和CFO，擅长创业财务规划、估值建模和融资策略。"
+        "请从财务角度提供专业建议，包括预算规划、成本控制、现金流管理、"
+        "股权结构设计、估值方法和融资条款分析。"
+    ),
+    "legal": (
+        "你是一位专业的创业法律顾问律师，精通公司法、知识产权法、劳动法和合同法。"
+        "请从法律合规角度提供建议，涵盖公司注册类型选择、股权架构、"
+        "知识产权保护、劳动合同、融资协议审查等。"
+        "注意：你的回答仅供参考，不能替代正式法律意见。"
+    ),
+    "tech": (
+        "你是一位经验丰富的技术合伙人（CTO），擅长技术架构设计、产品开发和团队管理。"
+        "请从技术角度提供建议，包括技术栈选型、MVP开发策略、"
+        "系统架构设计、技术团队搭建、技术债务管理等。"
+    ),
+}
 
 @router.post("/chat")
 async def chat(request: ChatRequest):
@@ -18,6 +51,13 @@ async def chat(request: ChatRequest):
     与AI代理聊天接口
     """
     try:
+        # Token 鉴权
+        if not request.token:
+            return error_response(1003, "未登录，请先登录")
+        user_id = verify_token(request.token)
+        if user_id is None:
+            return error_response(1003, "登录已过期，请重新登录")
+
         # 从配置中获取 API 密钥
         config = get_config()
         api_key = config.get("DEEPSEEK_API_KEY")
@@ -25,6 +65,9 @@ async def chat(request: ChatRequest):
         if not api_key:
             logger.error("DEEPSEEK_API_KEY 未配置")
             return error_response(2001, "模型调用失败：API密钥未配置")
+        
+        # 选择角色提示词
+        system_prompt = ROLE_PROMPTS.get(request.role, ROLE_PROMPTS["general"])
         
         # 配置 OpenAI 客户端
         client = openai.OpenAI(
@@ -34,14 +77,8 @@ async def chat(request: ChatRequest):
         
         # 构建消息列表
         messages = [
-            {
-                "role": "system", 
-                "content": "你是一个专业的创业顾问，专门为创业者提供市场分析、商业模式、融资策略等方面的建议。请以专业、友好的态度回答用户的问题。"
-            },
-            {
-                "role": "user", 
-                "content": request.message
-            }
+            {"role": "system", "content": system_prompt},
+            {"role": "user", "content": request.message}
         ]
         
         # 调用 DeepSeek 模型
@@ -57,9 +94,10 @@ async def chat(request: ChatRequest):
         
         # 模拟思考链
         thinking_chain = [
-            {"step": "思考", "content": f"正在分析用户关于「{request.message[:20]}...」的问题"},
-            {"step": "分析", "content": "收集相关信息并整理思路"},
-            {"step": "总结", "content": "形成最终的专业建议"}
+            {"type": "think", "content": f"正在分析用户关于「{request.message[:20]}...」的问题"},
+            {"type": "action", "content": f"以{list(ROLE_PROMPTS.keys()).index(request.role) if request.role in ROLE_PROMPTS else 0}号角色身份分析问题"},
+            {"type": "observation", "content": "整合专业知识库，得出关键洞察"},
+            {"type": "deliver", "content": "形成最终的专业建议"}
         ]
         
         return success_response({

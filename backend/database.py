@@ -74,6 +74,279 @@ def init_db():
             )
         """)
         
+        # 创建 projects 表（创业项目）
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS projects (
+                id INTEGER PRIMARY KEY,
+                user_id INTEGER NOT NULL,
+                name TEXT NOT NULL,
+                description TEXT DEFAULT '',
+                stage TEXT DEFAULT '构思',
+                stage_progress REAL DEFAULT 0.0,
+                created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+                updated_at TEXT DEFAULT CURRENT_TIMESTAMP,
+                FOREIGN KEY (user_id) REFERENCES users(id)
+            )
+        """)
+        
+        # 创建 notifications 表（通知公告）
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS notifications (
+                id INTEGER PRIMARY KEY,
+                user_id INTEGER NOT NULL,
+                title TEXT NOT NULL,
+                content TEXT DEFAULT '',
+                is_read INTEGER DEFAULT 0,
+                created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+                FOREIGN KEY (user_id) REFERENCES users(id)
+            )
+        """)
+        
+        # 创建 milestones 表（里程碑）
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS milestones (
+                id INTEGER PRIMARY KEY,
+                project_id INTEGER NOT NULL,
+                title TEXT NOT NULL,
+                description TEXT DEFAULT '',
+                status TEXT DEFAULT 'pending',
+                due_date TEXT,
+                created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+                FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
+            )
+        """)
+        
+        # 创建 attachments 表（附件）
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS attachments (
+                id INTEGER PRIMARY KEY,
+                project_id INTEGER NOT NULL,
+                name TEXT NOT NULL,
+                category TEXT DEFAULT '',
+                file_path TEXT NOT NULL,
+                file_size INTEGER DEFAULT 0,
+                created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+                FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
+            )
+        """)
+        
+        # 创建 financials 表（营收数据）
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS financials (
+                id INTEGER PRIMARY KEY,
+                project_id INTEGER NOT NULL,
+                period TEXT NOT NULL,
+                revenue REAL DEFAULT 0,
+                cost REAL DEFAULT 0,
+                profit REAL DEFAULT 0,
+                created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+                FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
+            )
+        """)
+        
+        # 创建 tasks 表（创业任务）
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS tasks (
+                id INTEGER PRIMARY KEY,
+                project_id INTEGER NOT NULL,
+                user_id INTEGER NOT NULL,
+                title TEXT NOT NULL,
+                description TEXT DEFAULT '',
+                category TEXT DEFAULT 'weekly',
+                period_start TEXT,
+                period_end TEXT,
+                status TEXT DEFAULT 'pending',
+                sort_order INTEGER DEFAULT 0,
+                created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+                updated_at TEXT DEFAULT CURRENT_TIMESTAMP,
+                FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE,
+                FOREIGN KEY (user_id) REFERENCES users(id)
+            )
+        """)
+        
+        # 创建 task_checkins 表（打卡记录）
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS task_checkins (
+                id INTEGER PRIMARY KEY,
+                task_id INTEGER NOT NULL,
+                content TEXT DEFAULT '',
+                image_paths TEXT DEFAULT '[]',
+                review_status TEXT DEFAULT 'pending_review',
+                reviewer_comment TEXT DEFAULT '',
+                created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+                FOREIGN KEY (task_id) REFERENCES tasks(id) ON DELETE CASCADE
+            )
+        """)
+        
+        # 创建 task_extensions 表（延期申请）
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS task_extensions (
+                id INTEGER PRIMARY KEY,
+                task_id INTEGER NOT NULL,
+                reason TEXT NOT NULL,
+                new_deadline TEXT,
+                status TEXT DEFAULT 'pending',
+                created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+                FOREIGN KEY (task_id) REFERENCES tasks(id) ON DELETE CASCADE
+            )
+        """)
+        
+        # 创建 community_posts 表（社群帖子）
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS community_posts (
+                id INTEGER PRIMARY KEY,
+                user_id INTEGER NOT NULL,
+                title TEXT DEFAULT '',
+                content TEXT NOT NULL,
+                images TEXT DEFAULT '[]',
+                topic_tag TEXT DEFAULT '',
+                likes INTEGER DEFAULT 0,
+                created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+                FOREIGN KEY (user_id) REFERENCES users(id)
+            )
+        """)
+        
+        # 创建 post_comments 表（评论）
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS post_comments (
+                id INTEGER PRIMARY KEY,
+                post_id INTEGER NOT NULL,
+                user_id INTEGER NOT NULL,
+                content TEXT NOT NULL,
+                created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+                FOREIGN KEY (post_id) REFERENCES community_posts(id) ON DELETE CASCADE,
+                FOREIGN KEY (user_id) REFERENCES users(id)
+            )
+        """)
+        
+        # 创建 post_likes 表（点赞）
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS post_likes (
+                id INTEGER PRIMARY KEY,
+                post_id INTEGER NOT NULL,
+                user_id INTEGER NOT NULL,
+                created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+                FOREIGN KEY (post_id) REFERENCES community_posts(id) ON DELETE CASCADE,
+                FOREIGN KEY (user_id) REFERENCES users(id),
+                UNIQUE(post_id, user_id)
+            )
+        """)
+        
+        # 创建 user_messages 表（私信）
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS user_messages (
+                id INTEGER PRIMARY KEY,
+                from_user_id INTEGER NOT NULL,
+                to_user_id INTEGER NOT NULL,
+                content TEXT NOT NULL,
+                is_read INTEGER DEFAULT 0,
+                created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+                FOREIGN KEY (from_user_id) REFERENCES users(id),
+                FOREIGN KEY (to_user_id) REFERENCES users(id)
+            )
+        """)
+        
+        # 创建 community_events 表（线下活动）
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS community_events (
+                id INTEGER PRIMARY KEY,
+                title TEXT NOT NULL,
+                description TEXT DEFAULT '',
+                location TEXT DEFAULT '',
+                event_date TEXT,
+                max_participants INTEGER DEFAULT 50,
+                current_participants INTEGER DEFAULT 0,
+                created_at TEXT DEFAULT CURRENT_TIMESTAMP
+            )
+        """)
+        
+        # 创建 event_registrations 表（活动报名）
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS event_registrations (
+                id INTEGER PRIMARY KEY,
+                event_id INTEGER NOT NULL,
+                user_id INTEGER NOT NULL,
+                created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+                FOREIGN KEY (event_id) REFERENCES community_events(id) ON DELETE CASCADE,
+                FOREIGN KEY (user_id) REFERENCES users(id),
+                UNIQUE(event_id, user_id)
+            )
+        """)
+        
+        # 创建 courses 表（课程）
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS courses (
+                id INTEGER PRIMARY KEY,
+                title TEXT NOT NULL,
+                description TEXT DEFAULT '',
+                category TEXT NOT NULL,
+                cover_emoji TEXT DEFAULT '📚',
+                price REAL DEFAULT 0,
+                author TEXT DEFAULT '',
+                sort_order INTEGER DEFAULT 0,
+                created_at TEXT DEFAULT CURRENT_TIMESTAMP
+            )
+        """)
+        
+        # 创建 course_lessons 表（课时）
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS course_lessons (
+                id INTEGER PRIMARY KEY,
+                course_id INTEGER NOT NULL,
+                title TEXT NOT NULL,
+                content TEXT DEFAULT '',
+                duration TEXT DEFAULT '',
+                is_free INTEGER DEFAULT 0,
+                sort_order INTEGER DEFAULT 0,
+                created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+                FOREIGN KEY (course_id) REFERENCES courses(id) ON DELETE CASCADE
+            )
+        """)
+        
+        # 创建 user_courses 表（用户购买记录）
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS user_courses (
+                id INTEGER PRIMARY KEY,
+                user_id INTEGER NOT NULL,
+                course_id INTEGER NOT NULL,
+                purchased_at TEXT DEFAULT CURRENT_TIMESTAMP,
+                FOREIGN KEY (user_id) REFERENCES users(id),
+                FOREIGN KEY (course_id) REFERENCES courses(id),
+                UNIQUE(user_id, course_id)
+            )
+        """)
+        
+        # 创建 user_lesson_progress 表（学习进度）
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS user_lesson_progress (
+                id INTEGER PRIMARY KEY,
+                user_id INTEGER NOT NULL,
+                lesson_id INTEGER NOT NULL,
+                completed INTEGER DEFAULT 0,
+                progress REAL DEFAULT 0,
+                last_watched_at TEXT DEFAULT CURRENT_TIMESTAMP,
+                FOREIGN KEY (user_id) REFERENCES users(id),
+                FOREIGN KEY (lesson_id) REFERENCES course_lessons(id) ON DELETE CASCADE,
+                UNIQUE(user_id, lesson_id)
+            )
+        """)
+        
+        # 创建 project_details 表（扩展信息：商业模式、团队等）
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS project_details (
+                id INTEGER PRIMARY KEY,
+                project_id INTEGER UNIQUE NOT NULL,
+                business_model TEXT DEFAULT '',
+                team_info TEXT DEFAULT '',
+                market_position TEXT DEFAULT '',
+                bp_content TEXT DEFAULT '',
+                bp_file_path TEXT DEFAULT '',
+                created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+                updated_at TEXT DEFAULT CURRENT_TIMESTAMP,
+                FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
+            )
+        """)
+        
         conn.commit()
 
 if __name__ == "__main__":
